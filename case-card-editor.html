@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Card Editor case study</title>
+<meta name="description" content="UX case study: Card Editor, a browser design tool for plastic cards, by Randall Barriga. Interactive demos of its layers, pattern control and finishes.">
+<meta property="og:title" content="Card Editor, a UX case study by Randall Barriga">
+<meta property="og:image" content="https://curiosityengine.netlify.app/images/card-editor-hero.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#EEEDE8,#161614);--ink:light-dark(#121212,#EEEDE8);--soft:light-dark(#55554F,#B3B1A8);--panel:light-dark(#DCDAD2,#24241F);--line:light-dark(#121212,#77756C);--hot:light-dark(#B8360F,#F07A52)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Archivo,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(40px,6vw,80px) max(5vw,18px);border-top:1.5px solid var(--line)}
+.in{max-width:1240px;margin:auto}
+h1,h2{font-stretch:62%;font-weight:800;line-height:.95;margin:0;text-wrap:balance}
+h1{font-size:clamp(64px,11vw,150px);line-height:.85}
+h2{font-size:clamp(36px,5vw,58px);max-width:18ch}
+h3{font-size:18px;margin:0 0 4px;line-height:1.3}
+p{margin:0;max-width:64ch}p+p{margin-top:14px}
+.mono{font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.5;color:var(--soft)}
+a{color:var(--hot)}
+.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,72px);align-items:start}
+.two>div>h2{margin-bottom:22px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--hot);background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 24px;padding:18px max(5vw,18px)}
+.top a{color:var(--ink);text-decoration:none;font-weight:600}
+.hero{padding:8px max(5vw,18px) clamp(32px,4vw,56px)}
+.head{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px 48px;align-items:end}
+.head p{font-size:clamp(18px,1.7vw,21px);line-height:1.42}
+.stage{margin-top:28px;background:var(--panel);display:grid;grid-template-rows:1fr auto;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.view{height:clamp(300px,42vw,500px);display:grid;place-items:center;perspective:1500px;overflow:hidden;cursor:grab}
+.view:active{cursor:grabbing}
+.card{position:relative;width:min(52vw,480px);aspect-ratio:856/540;transform-style:preserve-3d}
+.card svg{position:absolute;inset:0;width:100%;height:100%;border-radius:3.7%/5.9%;overflow:hidden}
+.bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:0 16px;align-items:center;padding:6px 20px;border-top:1.5px solid var(--bg)}
+.bar label{font-size:15px;font-weight:600}
+.note{margin-top:10px}
+@media(max-width:820px){.head{grid-template-columns:minmax(0,1fr)}.view{height:clamp(300px,54vw,440px)}.card{width:min(50vw,400px)}}
+@media(max-width:560px){.card{width:62vw}.bar{grid-template-columns:auto minmax(0,1fr)}}
+</style>
+<header class="top"><a href="index.html">← Curiosity Engine</a><span>Randall Barriga, Bern</span></header>
+<main>
+<section class="hero"><div class="in">
+<div class="head"><h1>Card Editor</h1>
+<p>A design tool that runs in the browser and treats a plastic card as what it is: a small object made of layers, with a surface that changes when you tilt it.</p></div>
+<div class="stage">
+<div class="view" id="view"><div class="card" id="card" role="img" aria-label="Specimen card shown as three separate layers: clear front with portrait and text, patterned middle, printed back"></div></div>
+<div class="bar"><label for="ex">Pull apart</label><input type="range" id="ex" min="0" max="100" value="62"><label for="ry">Turn</label><input type="range" id="ry" min="-60" max="60" value="-32"></div>
+</div>
+<p class="mono note">Working model redrawn for this page, with an invented card. The editor itself is a separate file.</p>
+</div></section>
+
+<style>
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 32px;margin:0}
+.facts dt{color:var(--soft);font-size:15px}.facts dd{margin:2px 0 0;font-weight:600;line-height:1.35}
+@media(max-width:820px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band" style="padding-block:28px"><dl class="facts in">
+<div><dt>My role</dt><dd>Concept, interaction design, visual standard, code review</dd></div>
+<div><dt>Made with</dt><dd>Claude writing code under my direction; SVG, JavaScript, Three.js</dd></div>
+<div><dt>Year</dt><dd>2026, personal project</dd></div>
+<div><dt>Status</dt><dd>Working prototype, used only by me so far</dd></div>
+</dl></section>
+
+<section class="band"><div class="in two">
+<div><h2>A flat artboard hides the object</h2></div>
+<div><p>A standard card is 85.6 × 54 mm and under a millimetre thick. In a general drawing tool it becomes a rectangle. You can't see which element sits on which layer, what shows through a clear area, or how a finish catches the light.</p>
+<p>I wanted one place to draw the card, assign artwork to front, middle and back, and check it as an object straight away. The editor has millimetre rulers, print guides and snapping, and it opens as a single HTML file with nothing to install.</p></div>
+</div></section>
+
+<style>
+.tools{background:var(--panel);padding:clamp(18px,2.5vw,30px);display:grid;gap:18px}
+.grp{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 16px;align-items:center}
+.grp b{font-size:15px}
+.grp div{display:flex;flex-wrap:wrap;gap:6px}
+.t{background:var(--bg);padding:7px 11px;font-size:15px;line-height:1.3;border-radius:4px}
+.t kbd{font:500 13px 'JetBrains Mono',monospace;color:var(--soft);margin-left:7px}
+.t.new{background:var(--hot);color:var(--bg)}.t.new kbd{color:inherit}
+@media(max-width:560px){.grp{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="in two">
+<div><h2>Keep the hands where they already know to go</h2>
+<p>At first, every tool sat under one heading called Shapes. I took Illustrator's toolbar as the model and regrouped the panel: arrows together, shapes together, pens together, with a single key for the main tools.</p>
+<p>I added two tools, Direct Selection and Line. I chose to leave out Eraser and a separate Rotate tool.</p></div>
+<div><div class="tools" id="tools"></div><p class="mono note">Tool groups after the redesign. The two additions are in red.</p></div>
+</div></section>
+
+<style>
+.play{background:var(--panel);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ctl{padding:24px;display:grid;gap:18px;align-content:space-between;justify-items:center}
+.box{height:224px;width:224px;position:relative}
+#sq{position:absolute;left:0;bottom:0;border:2px solid var(--ink);background:var(--bg);display:grid;align-items:center;padding:0 10px}
+#knob{position:absolute;right:-22px;top:-22px;width:44px;height:44px;border:0;background:none;padding:0;cursor:nesw-resize;touch-action:none}
+#knob::after{content:'';position:absolute;inset:13px;background:var(--hot);border-radius:3px}
+.out{min-height:340px}.out svg{display:block;width:100%;height:100%}
+.pats{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.pats button{font:600 15px Archivo,Arial,sans-serif;min-height:44px;padding:0 13px;border:0;border-radius:4px;background:var(--bg);color:var(--ink);cursor:pointer}
+.pats button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:560px){.play{grid-template-columns:minmax(0,1fr)}.out{min-height:240px;height:240px}}
+</style>
+<section class="band"><div class="in">
+<div class="two" style="margin-bottom:32px"><div><h2>One square instead of two number fields</h2></div>
+<div><p>Security-style line patterns depend on two values that only make sense together: how big the repeat is, and how thick the line is. Two number fields make you guess, look, and guess again.</p>
+<p>So the control is a square. Drag its corner to grow or shrink the repeat. The slider across its middle sets the line. Switching motif keeps both values, so you can compare patterns without starting over. Try it: the card at the top changes too.</p></div></div>
+<div class="play">
+<div class="ctl"><div class="box"><div id="sq"><input type="range" id="sw" min="0.2" max="6" step="0.1" value="2.2" aria-label="Line thickness"><button id="knob" role="slider" aria-label="Pattern size" aria-valuemin="6" aria-valuemax="110" aria-valuenow="58"></button></div></div>
+<p class="mono" id="read" aria-live="off"></p><div class="pats" id="pats"></div></div>
+<div class="out" id="out"></div></div>
+<p class="mono note">Six motifs shown here. The editor has 18.</p>
+</div></section>
+
+<style>
+.sw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.sw figure{margin:0}.sw svg{display:block;width:100%;height:auto}
+.sw figcaption{font-weight:600;margin-top:8px}
+</style>
+<section class="band"><div class="in two">
+<div><h2>A finish has to move to be believable</h2>
+<p>A still picture of frosted plastic looks like grey noise. In the editor's 3D view the light is tied to the card's rotation, so the highlight travels as the card turns.</p>
+<p>I first wanted photographic glass textures. The library I had in mind is licensed, so its images could not be built into the tool. The finishes are generated instead, which also leaves no image files to ship.</p></div>
+<div><div class="sw" id="fin"></div><label for="tilt" style="font-weight:600;display:block;margin-top:16px">Tilt the card</label><input type="range" id="tilt" min="-60" max="60" value="-20">
+<p class="mono">Three of the editor's finishes, simplified, using its own light rule: 1° of turn moves the light by 1.6°.</p></div>
+</div></section>
+
+<style>
+.ai{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin:32px 0 0}
+.ai div{border-top:1.5px solid var(--line);padding-top:12px}
+.bugs{background:var(--hot);color:var(--bg);margin-top:44px;padding:clamp(22px,3.5vw,44px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px 44px;align-items:center}
+.bugs b{font-stretch:62%;font-weight:800;font-size:clamp(110px,16vw,210px);line-height:.78}
+.bugs h3{font-size:clamp(21px,2.4vw,28px);line-height:1.15;margin-bottom:10px}
+@media(max-width:820px){.ai{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.bugs{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="in">
+<h2>AI wrote the code. I had to keep checking it</h2>
+<div class="ai">
+<div><h3>What I decided</h3><p>Which tools exist, how they are grouped, how the pattern control behaves, which finishes come first, and when a result is good enough.</p></div>
+<div><h3>What AI did</h3><p>Wrote and restructured the code from my briefs, screenshots and corrections, and reviewed each new version for bugs.</p></div>
+<div><h3>What stays plain code</h3><p>Every pattern is computed, not generated by an image model. The same settings always give the same vector artwork, and it stays sharp at any zoom.</p></div>
+</div>
+<div class="bugs"><b>7</b><div><h3>known issues were still open after three rounds of new versions</h3>
+<p>New features kept arriving while old faults stayed. Undo recorded a move after it happened instead of before, and the pencil locked up on a single click. The tool looked further along each time, but the same faults were there.</p>
+<p>The lesson I took: an AI build needs a fixed list of checks that every version must pass before anything new goes in.</p></div></div>
+</div></section>
+
+<style>
+.st{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 56px;margin-top:30px}
+.st ul,.nx{margin:8px 0 0;padding-left:20px}.st li,.nx li{margin-bottom:9px;max-width:60ch}
+@media(max-width:820px){.st{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band"><div class="in"><h2>Where it stands today</h2>
+<div class="st"><div><h3>Works</h3><ul><li>Drawing on front, middle and back layers, with path editing</li><li>18 line patterns, live on the canvas and in 3D</li><li>Glass, frosted, reeded and raised-relief finishes that react to rotation</li><li>Vector patterns kept in SVG and PDF export</li></ul></div>
+<div><h3>Doesn't yet</h3><ul><li>EPS export flattens a pattern to a plain fill</li><li>A shape takes a pattern or a material finish, not both</li><li>Two code branches exist and need merging: one has the Three.js pull-apart view, the other the patterns and finishes</li><li>Nobody else has tested it, so I have no usability results to show</li></ul></div></div>
+</div></section>
+
+<section class="band"><div class="in two">
+<div><h2>What I would test next</h2></div>
+<div><ol class="nx"><li><b>The square.</b> Give five designers a printed pattern to match, once with the square and once with two number fields. Compare time and accuracy.</li><li><b>The panel.</b> Ask Illustrator users to find Direct Selection and Line with no introduction. Note the first place they look.</li><li><b>Rules in the tool.</b> Warn when text is too small or too close to the edge, while the designer is still drawing. These checks should be plain code, with AI used to explain a warning or suggest a fix.</li></ol>
+<p style="margin-top:20px">The third test is the one that interests me most for design systems. A guideline in a PDF relies on someone remembering it. The same guideline inside the tool helps at the moment of the decision.</p></div>
+</div></section>
+</main>
+
+<style>
+footer{background:#121212;color:#EEEDE8;padding:clamp(40px,6vw,76px) max(5vw,18px)}
+footer a{color:#EEEDE8}footer .big{font-stretch:62%;font-weight:800;font-size:clamp(25px,6.4vw,88px);line-height:1;text-decoration:none;overflow-wrap:anywhere}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:22px}
+</style>
+<footer><div class="in"><a class="big" href="mailto:barrigarandall@gmail.com">barrigarandall@gmail.com</a>
+<nav><a href="index.html">Portfolio</a><a href="https://github.com/Breal8">GitHub</a><a href="https://linkedin.com/in/barriga-randall-010bba28">LinkedIn</a></nav></div></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const A='#B8360F',B='#1F4FB8';
+// tool panel
+const G=[['Selection',['Select V','Direct A*']],['Shapes',['Rectangle R','Square','Circle','Ellipse O','Polygon G','Star S','Arch','Line L*']],['Pen and path',['Pen P','Pencil N']],['Text and image',['Text T','Image']],['Utilities',['Measure M','Cutout']]];
+$('tools').innerHTML=G.map(([g,l])=>`<div class="grp"><b>${g}</b><div>${l.map(x=>{const n=x.endsWith('*'),[a,k]=x.replace('*','').split(' ');return `<span class="t${n?' new':''}">${a}${k?`<kbd>${k}</kbd>`:''}</span>`}).join('')}</div></div>`).join('');
+// patterns on a 100 x 100 tile, repeated at centre and corners so the edges join
+const at=f=>[[50,50],[0,0],[100,0],[0,100],[100,100]].map(([x,y])=>f(x,y)).join('');
+const c=(x,y,r,s)=>`<circle cx="${x}" cy="${y}" r="${r}" stroke="${s}"/>`,p=(d,s)=>`<path d="${d}" stroke="${s}"/>`;
+const P={
+Rings:()=>at((x,y)=>c(x,y,46,A)+c(x,y,32,B)+c(x,y,18,A)),
+Petals:()=>at((x,y)=>[0,45,90,135].map((r,i)=>`<ellipse cx="${x}" cy="${y}" rx="48" ry="15" transform="rotate(${r} ${x} ${y})" stroke="${i%2?B:A}"/>`).join('')),
+Waves:()=>[-25,0,25,50,75,100,125].map((y,i)=>p(`M-50 ${y}Q-25 ${y-28} 0 ${y}T50 ${y}T100 ${y}T150 ${y}`,i%2?A:B)).join(''),
+Lattice:()=>p('M-10 -10L110 110M-10 110L110 -10',A)+p('M50 -10L110 50M-10 50L50 110M50 110L110 50M-10 50L50 -10',B),
+Zigzag:()=>[-20,0,20,40,60,80,100,120].map((y,i)=>p(`M0 ${y}L25 ${y-20}L50 ${y}L75 ${y-20}L100 ${y}`,i%2?A:B)).join(''),
+Rosette:()=>at((x,y)=>Array.from({length:12},(_,i)=>c(x+20*Math.cos(i*Math.PI/6),y+20*Math.sin(i*Math.PI/6),26,i%2?B:A)).join(''))};
+let cur='Rosette',size=58;
+const tile=(id,k)=>`<pattern id="${id}" width="${size*k}" height="${size*k}" patternUnits="userSpaceOnUse"><g transform="scale(${size*k/100})" fill="none" stroke-width="${$('sw').value}">${P[cur]()}</g></pattern>`;
+// card layers
+const wrap=s=>`<svg viewBox="0 0 856 540" aria-hidden="true">${s}</svg>`;
+const T='font-family="Archivo,Arial,sans-serif"';
+$('card').innerHTML=
+wrap(`<rect width="856" height="540" fill="#1F4FB8"/><g fill="none" stroke="#EEEDE8" stroke-opacity=".55" stroke-width="2">${Array.from({length:22},(_,i)=>`<ellipse cx="640" cy="270" rx="230" ry="74" transform="rotate(${i*180/22} 640 270)"/>`).join('')}</g><rect y="60" width="856" height="84" fill="#121212"/>`)+
+wrap(`<defs id="cd"></defs><rect width="856" height="540" fill="#F6F4EC"/><rect width="856" height="540" fill="url(#cp)"/>`)+
+wrap(`<defs><linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset=".45" stop-color="#fff" stop-opacity=".2"/><stop offset=".55" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity=".25"/></linearGradient></defs><rect width="856" height="540" fill="url(#gl)"/><rect x="2" y="2" width="852" height="536" rx="30" fill="none" stroke="#fff" stroke-width="4"/><rect x="48" y="150" width="230" height="300" fill="#EEEDE8"/><path d="M82 450C82 372 118 350 163 350S244 372 244 450Z" fill="#121212"/><ellipse cx="163" cy="272" rx="52" ry="66" fill="#121212"/><rect x="48" y="44" width="760" height="72" fill="#121212"/><text x="72" y="96" ${T} font-size="42" font-weight="800" fill="#EEEDE8">SPECIMEN</text><rect x="318" y="150" width="490" height="190" fill="#EEEDE8"/><text ${T} font-size="26" fill="#55554F" x="342" y="194">Name</text><text ${T} font-size="40" font-weight="700" fill="#121212" x="342" y="236">Ada Example</text><text ${T} font-size="26" fill="#55554F" x="342" y="282">Card no.</text><text ${T} font-size="34" font-weight="700" fill="#121212" x="342" y="320">CE 0000 26</text>`);
+const L=[...$('card').children];
+let rx=-16;
+const pose=()=>{const e=+$('ex').value;$('card').style.transform=`rotateX(${rx}deg) rotateY(${$('ry').value}deg)`;L.forEach((s,i)=>s.style.transform=`translateZ(${(i-1)*(2+e*1.7)}px)`)};
+$('ex').oninput=$('ry').oninput=pose;
+let d=null;const v=$('view');
+v.onpointerdown=e=>{d=[e.clientX,e.clientY,+$('ry').value,rx];v.setPointerCapture(e.pointerId)};
+v.onpointermove=e=>{if(!d)return;$('ry').value=d[2]+(e.clientX-d[0])*.35;if(e.pointerType==='mouse')rx=Math.max(-45,Math.min(45,d[3]-(e.clientY-d[1])*.3));pose()};
+v.onpointerup=v.onpointercancel=()=>d=null;
+// pattern control
+$('out').innerHTML='<svg><defs id="od"></defs><rect width="100%" height="100%" fill="#F6F4EC"/><rect width="100%" height="100%" fill="url(#op)"/></svg>';
+$('pats').innerHTML=Object.keys(P).map(n=>`<button data-n="${n}">${n}</button>`).join('');
+const pat=()=>{const s=92+size;$('sq').style.width=$('sq').style.height=s+'px';$('od').innerHTML=tile('op',1.4);$('cd').innerHTML=tile('cp',2.6);
+$('read').textContent=`Repeat ${Math.round(size)} px, line ${(+$('sw').value).toFixed(1)}`;$('knob').setAttribute('aria-valuenow',Math.round(size));
+document.querySelectorAll('#pats button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n===cur))};
+const setS=n=>{size=Math.max(6,Math.min(110,n));pat()};
+$('sw').oninput=pat;$('pats').onclick=e=>{const n=e.target.dataset.n;if(n){cur=n;pat()}};
+let k=null;const kn=$('knob');
+kn.onpointerdown=e=>{k=[e.clientX,e.clientY,size];kn.setPointerCapture(e.pointerId)};
+kn.onpointermove=e=>{if(k)setS(k[2]+((e.clientX-k[0])-(e.clientY-k[1]))/2)};
+kn.onpointerup=kn.onpointercancel=()=>k=null;
+kn.onkeydown=e=>{const s={ArrowUp:4,ArrowRight:4,ArrowDown:-4,ArrowLeft:-4}[e.key];if(s){e.preventDefault();setS(size+s)}};
+// finishes lit by a distant light that follows the turn
+const rel=Array.from({length:6},(_,i)=>`<circle cx="100" cy="100" r="${14+i*15}" fill="none" stroke="#000" stroke-width="7"/>`).join('');
+const reed=Array.from({length:10},(_,i)=>`<rect x="${i*20+4}" y="-10" width="11" height="220" fill="#000"/>`).join('');
+const lit=(id,src,sc,col,sh,ex)=>`<filter id="${id}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">${src}<feDiffuseLighting in="h" surfaceScale="${sc}" diffuseConstant="1.05" lighting-color="${col}" result="f"><feDistantLight class="lt" elevation="50"/></feDiffuseLighting><feSpecularLighting in="h" surfaceScale="${sc}" specularConstant=".9" specularExponent="${sh}" lighting-color="#fff" result="s"><feDistantLight class="lt" elevation="50"/></feSpecularLighting><feComposite in="s" in2="f" operator="arithmetic" k2="${ex}" k3="1"/></filter>`;
+const F=[['Frosted',lit('f1','<feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0" result="h"/>',2.4,'#C9DCE6',14,.5),'<rect width="200" height="200"/>'],
+['Reeded',lit('f2','<feGaussianBlur in="SourceAlpha" stdDeviation="4" result="h"/>',8,'#9FC4D4',18,.8),reed],
+['Raised relief',lit('f3','<feGaussianBlur in="SourceAlpha" stdDeviation="2.6" result="h"/>',3.2,'#E5B79F',16,.7),rel]];
+$('fin').innerHTML=F.map(([n,f,s])=>`<figure><svg viewBox="0 0 200 200" role="img" aria-label="${n} finish"><defs>${f}</defs><g filter="url(#${f.match(/id="(\w+)"/)[1]})"><rect width="200" height="200" fill="#000" fill-opacity="0"/>${s}</g></svg><figcaption>${n}</figcaption></figure>`).join('');
+const light=()=>{const a=((225-$('tilt').value*1.6)%360+360)%360;document.querySelectorAll('.lt').forEach(l=>l.setAttribute('azimuth',a))};
+$('tilt').oninput=light;
+pat();pose();light();
+}
+</script>
+</body>
+</html>
